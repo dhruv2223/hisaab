@@ -15,6 +15,8 @@ export const DEFAULT_EXPENSE_CATEGORY = 'other';
 export const SPLIT_TYPES = Object.freeze(['equal', 'exact', 'percentage']);
 
 export const USER_NAME = Object.freeze({ MIN: 2, MAX: 50 });
+// MAX is bcrypt's input limit (72 bytes); the validator also checks the byte length.
+export const PASSWORD = Object.freeze({ MIN: 8, MAX: 72 });
 export const GROUP_NAME = Object.freeze({ MIN: 2, MAX: 60 });
 export const GROUP_DESCRIPTION_MAX = 200;
 export const EXPENSE_DESCRIPTION = Object.freeze({ MIN: 1, MAX: 100 });
