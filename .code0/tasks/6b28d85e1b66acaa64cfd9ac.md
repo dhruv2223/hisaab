@@ -6,8 +6,8 @@ Repositories: dhruv2223/hisaab
 ## Tasks
 
 - [x] Implement computeSplits in split.service.js
-- [ ] Implement computeBalances and simplifyDebts in balance.service.js
-- [ ] Unit and property tests via Test Writer
+- [x] Implement computeBalances and simplifyDebts in balance.service.js
+- [x] Unit and property tests via Test Writer
 
 ---
 
