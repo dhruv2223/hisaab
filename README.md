@@ -6,7 +6,7 @@ It solves a familiar problem: after a month of rent, groceries and bills, nobody
 
 ![Dashboard](docs/screenshots/dashboard.png)
 
-**▶ [Watch the 2-minute narrated demo video](docs/demo/hisaab-demo.mp4)**: logging in, the dashboard, a group's balances, adding a percentage expense (and a mistake being caught), an equal split, settling up, and creating a group.
+**▶ [Watch the 2-minute narrated demo video](https://drive.google.com/file/d/1YpG6KNdF3TmG5PQkhwxj0sAD0rz41_jG/view?usp=sharing)**: logging in, the dashboard, a group's balances, adding a percentage expense (and a mistake being caught), an equal split, settling up, and creating a group.
 
 ## Contents
 
@@ -59,7 +59,7 @@ It solves a familiar problem: after a month of rent, groceries and bills, nobody
 
 ## Screenshots and demo video
 
-**▶ [Demo video (2 minutes, narrated)](docs/demo/hisaab-demo.mp4)**
+**▶ [Demo video (2 minutes, narrated)](https://drive.google.com/file/d/1YpG6KNdF3TmG5PQkhwxj0sAD0rz41_jG/view?usp=sharing)**
 
 | Group: expenses, balances, settle-up, members | Adding an expense (a split that doesn't add up is caught) |
 |---|---|
