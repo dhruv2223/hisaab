@@ -18,6 +18,9 @@ const splitSchema = new mongoose.Schema(
   {
     user: { type: ObjectId, ref: 'User', required: true },
     sharePaise: { type: Number, required: true, min: 0, validate: integer },
+    // Percentage splits keep the percent each person was given, so the expense
+    // can be edited later with the same numbers.
+    percent: { type: Number, min: 0, max: 100 },
   },
   { _id: false },
 );
