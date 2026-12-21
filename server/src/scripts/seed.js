@@ -8,6 +8,7 @@ import User from '../models/User.js';
 import Group from '../models/Group.js';
 import Expense from '../models/Expense.js';
 import Settlement from '../models/Settlement.js';
+import { computeSplits } from '../services/split.service.js';
 
 const DEMO_PASSWORD = 'Password123!';
 const BCRYPT_COST = 10;
@@ -15,38 +16,28 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 const daysAgo = (n) => new Date(Date.now() - n * DAY_MS);
 
-// Split helpers. Integer paise only: any remainder goes 1 paisa at a time to
-// the first users, so 1000 among 3 becomes 334, 333, 333.
+// Split helpers. They go through computeSplits, the function the API uses, so
+// the demo data is rounded exactly as an expense added in the app would be.
 
-function distributeRemainder(amountPaise, splits) {
-  let remainder = amountPaise - splits.reduce((sum, s) => sum + s.sharePaise, 0);
-  for (let i = 0; remainder > 0; i = (i + 1) % splits.length, remainder -= 1) {
-    splits[i].sharePaise += 1;
-  }
-  return splits;
-}
+const participant = (u) => ({ user: String(u._id) });
 
 function equalSplit(amountPaise, users) {
-  const base = Math.floor(amountPaise / users.length);
-  return distributeRemainder(
-    amountPaise,
-    users.map((u) => ({ user: u._id, sharePaise: base })),
-  );
+  return computeSplits({ amountPaise, splitType: 'equal', participants: users.map(participant) });
 }
 
-// entries: [[user, wholePercent], ...], percentages adding up to 100.
+// entries: [[user, percent], ...], percents adding up to 100.
 function percentageSplit(amountPaise, entries) {
-  const total = entries.reduce((sum, [, pct]) => sum + pct, 0);
-  if (total !== 100) throw new Error(`percentages add up to ${total}, not 100`);
-  return distributeRemainder(
-    amountPaise,
-    entries.map(([u, pct]) => ({ user: u._id, sharePaise: Math.floor((amountPaise * pct) / 100) })),
-  );
+  const participants = entries.map(([u, percent]) => ({ ...participant(u), percent }));
+  return computeSplits({ amountPaise, splitType: 'percentage', participants }).map((split, i) => ({
+    ...split,
+    percent: participants[i].percent,
+  }));
 }
 
 // entries: [[user, sharePaise], ...]
-function exactSplit(entries) {
-  return entries.map(([u, sharePaise]) => ({ user: u._id, sharePaise }));
+function exactSplit(amountPaise, entries) {
+  const participants = entries.map(([u, sharePaise]) => ({ ...participant(u), sharePaise }));
+  return computeSplits({ amountPaise, splitType: 'exact', participants });
 }
 
 async function seed() {
@@ -92,6 +83,49 @@ async function seed() {
   });
 
   await Expense.create([
+    // Flat 402: earlier months, so the dashboard chart has some history
+    expense(flat, aarav, 145, {
+      description: 'Rent for July',
+      amountPaise: 4_800_000,
+      category: 'rent',
+      splitType: 'equal',
+      splits: equalSplit(4_800_000, flatMembers),
+    }),
+    expense(flat, priya, 130, {
+      description: 'Groceries',
+      amountPaise: 289_000,
+      category: 'groceries',
+      splitType: 'equal',
+      splits: equalSplit(289_000, flatMembers),
+    }),
+    expense(flat, aarav, 115, {
+      description: 'Rent for August',
+      amountPaise: 4_800_000,
+      category: 'rent',
+      splitType: 'equal',
+      splits: equalSplit(4_800_000, flatMembers),
+    }),
+    expense(flat, neha, 100, {
+      description: 'Movie night',
+      amountPaise: 128_000,
+      category: 'entertainment',
+      splitType: 'equal',
+      splits: equalSplit(128_000, flatMembers),
+    }),
+    expense(flat, aarav, 85, {
+      description: 'Rent for September',
+      amountPaise: 4_800_000,
+      category: 'rent',
+      splitType: 'equal',
+      splits: equalSplit(4_800_000, flatMembers),
+    }),
+    expense(flat, rohan, 70, {
+      description: 'Groceries',
+      amountPaise: 315_540,
+      category: 'groceries',
+      splitType: 'equal',
+      splits: equalSplit(315_540, flatMembers),
+    }),
     // Flat 402
     expense(flat, aarav, 55, {
       description: 'Rent for November',
@@ -112,7 +146,7 @@ async function seed() {
       amountPaise: 342_075,
       category: 'groceries',
       splitType: 'exact',
-      splits: exactSplit([
+      splits: exactSplit(342_075, [
         [aarav, 100_000],
         [priya, 90_000],
         [rohan, 82_075],
@@ -143,7 +177,7 @@ async function seed() {
       amountPaise: 45_630,
       category: 'other',
       splitType: 'exact',
-      splits: exactSplit([
+      splits: exactSplit(45_630, [
         [aarav, 15_000],
         [priya, 15_000],
         [rohan, 15_630],
@@ -162,7 +196,7 @@ async function seed() {
       amountPaise: 1_845_000,
       category: 'travel',
       splitType: 'exact',
-      splits: exactSplit([
+      splits: exactSplit(1_845_000, [
         [aarav, 650_000],
         [priya, 600_000],
         [rohan, 595_000],
@@ -207,6 +241,16 @@ async function seed() {
   ]);
 
   await Settlement.create([
+    // The earlier months' rent was paid back in full.
+    ...[priya, rohan, neha].map((u) => ({
+      group: flat._id,
+      from: u._id,
+      to: aarav._id,
+      amountPaise: 3 * 1_200_000,
+      note: 'Rent, July to September',
+      date: daysAgo(80),
+      createdBy: u._id,
+    })),
     {
       group: flat._id,
       from: neha._id,

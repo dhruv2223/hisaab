@@ -22,6 +22,12 @@ export const GROUP_DESCRIPTION_MAX = 200;
 export const EXPENSE_DESCRIPTION = Object.freeze({ MIN: 1, MAX: 100 });
 export const SETTLEMENT_NOTE_MAX = 200;
 
+// A group's member list, the people one expense can be split among, and the
+// emails that can be invited when a group is created.
+export const GROUP_MEMBERS_MAX = 50;
+
+export const PAGE_SIZE = Object.freeze({ DEFAULT: 20, MAX: 100 });
+
 export const AMOUNT_PAISE = Object.freeze({ MIN: 1, MAX: 1_000_000_000 });
 
 export const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
