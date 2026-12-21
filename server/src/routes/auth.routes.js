@@ -7,11 +7,12 @@ import validate from '../middleware/validate.js';
 import ApiError from '../utils/ApiError.js';
 import { loginSchema, registerSchema } from '../validators/auth.validators.js';
 
-// One limiter for both routes: they share a budget of 20 requests per IP per
-// 15 minutes. Off in tests, which make many requests from one IP.
+// One limiter for both routes: they share a budget of AUTH_RATE_LIMIT (default
+// 20) requests per IP per 15 minutes. Off in tests, which make many requests
+// from one IP.
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  limit: 20,
+  limit: env.AUTH_RATE_LIMIT,
   standardHeaders: 'draft-8',
   legacyHeaders: false,
   skip: () => env.NODE_ENV === 'test',
