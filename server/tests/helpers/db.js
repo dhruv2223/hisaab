@@ -13,11 +13,15 @@ function databaseName(uri) {
 export async function connectTestDB() {
   const uri = process.env.MONGODB_URI_TEST ?? DEFAULT_TEST_URI;
   const dbName = databaseName(uri);
-  // closeTestDB drops the whole database, so never let it near a real one.
-  if (!dbName.includes('test')) {
+  // closeTestDB drops the whole database, so never let it near a real one:
+  // "test" must be a whole word of the name (hisaab_test, test-db; not latest).
+  if (!/(^|[_-])test([_-]|$)/.test(dbName)) {
     throw new Error(
-      `Refusing to run tests against database "${dbName || '(none)'}": its name must contain "test".`,
+      `Refusing to run tests against database "${dbName || '(none)'}": "test" must be a word in its name.`,
     );
+  }
+  if (uri === process.env.MONGODB_URI) {
+    throw new Error('Refusing to run tests: the test database URI is the same as MONGODB_URI.');
   }
 
   // Fail inside Vitest's 10s hook timeout instead of Mongoose's 30s default.
