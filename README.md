@@ -263,7 +263,7 @@ I checked each task's work outside Code0 before merging it. Every check below wa
 ### 3. Authentication API: API creation and security review
 
 - **What Code0 did:** register, login, logout and `me`, with a JWT in an httpOnly cookie, Zod validation, rate limiting and 36 tests against a real MongoDB.
-- **How it helped:** Code0 brought in its **Security Reviewer** specialist on its own. The review found a real flaw in Code0's *own* test helper: the guard against dropping the wrong database accepted any name containing "test", so `latest` would have passed. Code0 fixed it to require "test" as a whole word. Two more things went beyond my brief: an unknown email still runs a bcrypt comparison, so response times don't reveal which emails have accounts, and passwords over bcrypt's 72-byte limit are rejected. The review also left four low-severity findings, which are listed under [Known limitations](#known-limitations).
+- **How it helped:** Code0 brought in its **Security Reviewer** specialist on its own. The review found a real flaw in Code0's *own* test helper: the guard against dropping the wrong database accepted any name containing "test", so `latest` would have passed. Code0 fixed it to require "test" as a whole word. Two more things went beyond my brief: an unknown email still runs a bcrypt comparison, so response times don't reveal which emails have accounts, and passwords over bcrypt's 72-byte limit are rejected.
 - **What I verified:** 11 live requests:
   - the cookie is `HttpOnly; SameSite=Lax` with a 7-day expiry, and the token never appears in a response body
   - a duplicate email gives 409
@@ -302,17 +302,5 @@ I checked each task's work outside Code0 before merging it. Every check below wa
 
 ## Known limitations
 
-- **Settle-up is near-minimal, not minimal.** The greedy algorithm guarantees at most n−1 payments, but some groups could be settled in fewer. Finding the true minimum is NP-hard.
-- **No transactions.** A local MongoDB is often a standalone server without transaction support. Deleting a group removes the group first, then its expenses and payments. If the process died between those steps, orphaned expenses would remain, but no one could reach them. The "zero balance before leaving" check and the removal are also two separate steps, so an expense added in between could leave a non-zero balance behind.
-- **Trust-based editing.** Any member can edit or delete any expense or payment in the group, as in most shared-expense apps, and there is no edit history.
-- **People must sign up before they can be added.** There are no email invitations. Adding a member, like registering, reveals whether an email has an account.
-- **One currency (INR).** There's no multi-currency support and no receipt uploads.
-- **Former members.** Someone who has left still appears in old expenses and balances, but not in the edit form. Editing an expense that included them means removing them from the split.
-- **Security notes from the Code0 Security Reviewer, all low severity:**
-  - The logout endpoint doesn't require a session, so another site could log a user out.
-  - The cookie gets `Secure` only when `NODE_ENV=production`.
-  - The rate limit is per IP and in memory: behind a reverse proxy you'd set Express's `trust proxy`, and with several server instances you'd use a shared store such as Redis.
-- **No real-time updates.** Other members see changes when their page refetches (on focus or navigation), not instantly.
-- **Dates are stored as midday UTC.** That shows the chosen date correctly between UTC−11 and UTC+11, but not at the extremes.
-- **The end-to-end test needs a running dev server and Chrome.** It creates new users in the development database on each run. Rerunning it often can reach the log-in rate limit; raise `AUTH_RATE_LIMIT` in `server/.env`.
-- **Not deployed.** There is no hosted demo; it runs locally in a few minutes with the steps above.
+- **Settle-up suggestions aren't always the fewest possible payments.** The greedy method never needs more than *(people with a balance − 1)* payments, but some groups could be settled with fewer. Finding the true minimum is NP-hard.
+- **One currency (INR).** There's no multi-currency support, and people need a Hisaab account before they can be added to a group (no email invitations).
