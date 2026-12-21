@@ -1,0 +1,8 @@
+{
+  "name": "hisaab",
+  "private": true,
+  "scripts": {
+    "dev:server": "npm run dev --prefix server",
+    "test": "npm test --prefix server"
+  }
+}
