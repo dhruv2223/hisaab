@@ -2,13 +2,21 @@
   "name": "hisaab",
   "private": true,
   "scripts": {
+    "setup": "npm install && npm install --prefix server && npm install --prefix client",
     "dev": "concurrently -n server,client -c blue,green \"npm:dev:server\" \"npm:dev:client\"",
     "dev:server": "npm run dev --prefix server",
     "dev:client": "npm run dev --prefix client",
+    "seed": "npm run seed --prefix server",
     "test": "npm test --prefix server && npm test --prefix client",
-    "seed": "npm run seed --prefix server"
+    "test:e2e": "node e2e/workflow.mjs",
+    "lint": "npm run lint --prefix server && npm run lint --prefix client",
+    "screenshots": "node e2e/screenshots.mjs"
   },
   "devDependencies": {
-    "concurrently": "^10.1.0"
+    "concurrently": "^10.1.0",
+    "playwright-core": "^1.66.1"
+  },
+  "engines": {
+    "node": ">=20.19"
   }
 }
