@@ -10,7 +10,8 @@
     "test": "npm test --prefix server && npm test --prefix client",
     "test:e2e": "node e2e/workflow.mjs",
     "lint": "npm run lint --prefix server && npm run lint --prefix client",
-    "screenshots": "node e2e/screenshots.mjs"
+    "screenshots": "node e2e/screenshots.mjs",
+    "demo-video": "node e2e/demo-video.mjs"
   },
   "devDependencies": {
     "concurrently": "^10.1.0",
