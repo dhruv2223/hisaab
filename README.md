@@ -232,11 +232,11 @@ How the tests were checked:
 
 ## AI development experience: Code0
 
-I used **[Code0 (CodeZero AI IDE)](https://marketplace.visualstudio.com/items?itemName=frigga.code0)** in VS Code to build the foundation of the app: the server skeleton, data models, authentication, the money logic and the React sign-in flow. These were five tasks, each a separate pull request (#1–#5), and each commit is co-authored by `Code-Zero`. For every task I wrote a detailed brief and ran Code0 in **Planned** mode. In Planned mode Code0 writes a plan with phases, tasks and the exact commands it may run, and changes nothing until the plan is approved. It then commits each task as it finishes. The `.code0/tasks/` notes link each task's commits back to its plan.
+I used **[Code0 (CodeZero AI IDE)](https://marketplace.visualstudio.com/items?itemName=frigga.code0)** in VS Code to build the foundation of the app: the server skeleton, data models, authentication, the money logic and the React sign-in flow. These were five tasks, each built on its own branch and merged into `main`; their commits are co-authored by `Code-Zero`. For every task I wrote a detailed brief and ran Code0 in **Planned** mode. In Planned mode Code0 writes a plan with phases, tasks and the exact commands it may run, and changes nothing until the plan is approved. It then commits each task as it finishes. The `.code0/tasks/` notes link each task's commits back to its plan.
 
 I checked each task's work outside Code0 before merging it. Every check below was actually run, and the results quoted are the ones it produced.
 
-### 1. Server foundation: understanding requirements and API creation (PR #1)
+### 1. Server foundation: understanding requirements and API creation
 
 - **What Code0 did:** built the Express 5 skeleton: Zod-validated config, the MongoDB connection with clean shutdown, `ApiError`, the `validate`/`notFound`/`errorHandler` middleware, a health route, 7 tests and ESLint.
 - **How it helped:** before writing any code, Code0 found a gap in my brief. My error rules sent "anything else" to 500, which would have turned Express's own client errors (a body over 100kb, an unsupported charset) into 500s logged as crashes. I chose to keep their 4xx status, and Code0 added a 413 test.
@@ -248,7 +248,7 @@ I checked each task's work outside Code0 before merging it. Every check below wa
 - **What I verified:** the dev-server output showed MongoDB connected, the port, and a clean SIGTERM shutdown, so I overrode the false failure. I ran the server and hit it with `curl`: health returned 200 with `db: connected`, an unknown route 404, malformed JSON 400 `INVALID_JSON`, a 200KB body 413 `PAYLOAD_TOO_LARGE`, and a bad charset 415. None of those 4xx errors was logged as a crash.
 - **Outcome:** merged; every later layer builds on it.
 
-### 2. Data models and seed data: database integration (PR #2)
+### 2. Data models and seed data: database integration
 
 - **What Code0 did:** the User, Group, Expense and Settlement schemas (amounts as whole paise, splits that must add up to the total, no duplicate members, a `toJSON` without `_id` or `passwordHash`), shared constants, a seed script and 20 model tests.
 - **How it helped:** Code0 reported that Mongoose 9 warns `validateSync()` is deprecated, and used `validate()` in the tests instead. It also made the seed print counts read back from the database rather than the arrays it had built. It said plainly that it hadn't tested the seed's refusal to run in production, because none of its approved commands set that variable.
@@ -260,7 +260,7 @@ I checked each task's work outside Code0 before merging it. Every check below wa
   - passwords stored as bcrypt `$2b$` hashes
 - **Outcome:** merged. Later I extended the seed (see below).
 
-### 3. Authentication API: API creation and security review (PR #3)
+### 3. Authentication API: API creation and security review
 
 - **What Code0 did:** register, login, logout and `me`, with a JWT in an httpOnly cookie, Zod validation, rate limiting and 36 tests against a real MongoDB.
 - **How it helped:** Code0 brought in its **Security Reviewer** specialist on its own. The review found a real flaw in Code0's *own* test helper: the guard against dropping the wrong database accepted any name containing "test", so `latest` would have passed. Code0 fixed it to require "test" as a whole word. Two more things went beyond my brief: an unknown email still runs a bcrypt comparison, so response times don't reveal which emails have accounts, and passwords over bcrypt's 72-byte limit are rejected. The review also left four low-severity findings, which are listed under [Known limitations](#known-limitations).
@@ -274,14 +274,14 @@ I checked each task's work outside Code0 before merging it. Every check below wa
   - the stored email is lowercased
 - **Outcome:** merged.
 
-### 4. Split and settle-up logic: problem solving and testing (PR #4)
+### 4. Split and settle-up logic: problem solving and testing
 
 - **What Code0 did:** `computeSplits`, `computeBalances` and `simplifyDebts` as pure functions in integer paise and basis points. Its **Test Writer** specialist added 70 tests, including 200-case property tests with a seeded random generator.
 - **How it helped:** Code0 again asked about a gap first. My brief named error codes for sums and duplicates but not for a single bad entry, so I chose specific codes (`INVALID_SHARE`, `INVALID_PERCENT`, …). These let the form say which person's value is wrong. It also documented why greedy settle-up isn't always minimal (the problem is NP-hard).
 - **What I verified:** I worked the A/B/C example by hand and compared it with the functions' output; they matched. I checked that 1000 paise split three ways gives 334/333/333 and that 33.33/33.33/33.34% of 100 paise gives 33/33/34. Then I made three deliberate bugs, one at a time (above). Each was caught by 4 tests, and the files were restored to 133 of 133 passing.
 - **Outcome:** merged. These functions decide every number the app shows.
 
-### 5. React client and sign-in flow: component development and debugging (PR #5)
+### 5. React client and sign-in flow: component development and debugging
 
 - **What Code0 did:** the Vite and React client: an API wrapper matching the server's response shapes, an auth context, route guards, login and register forms with client checks that mirror the server, and 26 tests.
 - **How it helped:** Code0's **PR Reviewer** specialist found six real problems in Code0's own code, and Code0 fixed them with 16 new tests:
