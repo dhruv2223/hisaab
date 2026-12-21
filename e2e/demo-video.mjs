@@ -2,9 +2,15 @@
 //
 //   npm run seed && npm run dev      # then, in another terminal:
 //   npm run demo-video               # writes docs/demo/hisaab-demo.mp4 (or .webm without ffmpeg)
+//
+// Voice-over (optional): set PIPER to a Piper text-to-speech executable and
+// PIPER_VOICE to a voice model (.onnx), e.g. en_US-lessac-medium. Piper runs
+// locally (https://github.com/OHF-Voice/piper1-gpl). Without them the video is silent.
 
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, renameSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { chromium } from 'playwright-core';
 
 const BASE = process.env.BASE_URL ?? 'http://localhost:5173';
@@ -14,6 +20,51 @@ const executablePath = [process.env.CHROME_PATH, '/usr/bin/google-chrome', '/usr
 );
 const SIZE = { width: 1280, height: 800 };
 mkdirSync(OUT, { recursive: true });
+
+// What the narrator says while each caption is on screen. Names are respelled
+// (and "Hisaab" written as phonemes, hi-SAAB) so the English voice says them right.
+const HISAAB = '[[ hɪsˈɑːb ]]';
+const NARRATION = {
+  'Hisaab: split shared expenses with flatmates and friends, then settle up': `This is ${HISAAB}, an app for splitting shared expenses with flatmates and friends, and settling up.`,
+  'Logging in as Priya, one of the demo users': "Let's log in as Preeya, one of the demo users.",
+  'The dashboard: what Priya is owed and owes across all her groups': 'The dashboard shows what Preeya is owed, and what she owes, across all of her groups.',
+  'Her balance in each group, in words as well as colour': 'Here is her balance in each group. She gets money back from the Goa trip, and owes money in flat four oh two.',
+  'Her own share of spending per month. Hover a month for the breakdown': 'This chart shows her own share of spending each month. Hovering over a month breaks it down by category.',
+  'Recent expenses across groups, and spending by category': 'Below are her recent expenses, and her spending by category.',
+  'Opening the Flat 402 group': "Let's open the flat four oh two group.",
+  "Every expense, who paid, how it was split, and Priya's share": "Every expense is listed with who paid, how it was split, and Preeya's share.",
+  'Balances, and the fewest payments that settle everyone up': `On the right are everyone's balances, and the payments ${HISAAB} suggests to settle the group.`,
+  'Expenses can be filtered by category': 'Expenses can also be filtered by category.',
+  'Adding an expense, split by percentage': "Now let's add a weekend dinner, split by percentage.",
+  'The percents only add up to 90%, so the form stops it before saving': 'The percentages only add up to ninety percent, so the form stops it before anything is saved.',
+  "Fixing Neha's share to 20%": "Let's fix Nayha's share to twenty percent, and save.",
+  'Saved: the expense is listed and every balance has updated': 'The expense is saved, and every balance has updated.',
+  'An equal split, leaving Neha out': 'Next, movie tickets, split equally, leaving Nayha out.',
+  'The preview shows the split before saving: the odd paisa goes to the first person': 'The preview shows each share before saving. The odd paisa goes to the first person.',
+  'Priya pays Aarav back. "Record" opens a prefilled payment': 'Preeya pays Aarav back. The record button opens a payment that is already filled in.',
+  'Priya is now settled up in Flat 402': 'And now Preeya is settled up in flat four oh two.',
+  'The dashboard reflects every change': 'Back on the dashboard, every total reflects the change.',
+  'Creating a new group and adding people by email': "Finally, let's create a new group, and add people by email.",
+  'Anyone without an account is named, so nothing is created by mistake': "Sam doesn't have an account yet, so the form names that email, and nothing is created by mistake.",
+  'The group is ready for its first expense': 'With that fixed, the group is created, and ready for its first expense.',
+  'Hisaab: built with the MERN stack (MongoDB, Express, React, Node.js)': `That's ${HISAAB}, built on the MERN stack: Mongo D B, Express, React, and Node.`,
+};
+
+// Speak every line up front, so recording never stalls waiting for speech.
+const speech = new Map(); // caption -> { file, ms }
+const narrate = Boolean(process.env.PIPER && process.env.PIPER_VOICE);
+const audioDir = narrate ? mkdtempSync(join(tmpdir(), 'hisaab-voice-')) : null;
+if (narrate) {
+  for (const [i, [captionText, spoken]] of Object.entries(NARRATION).entries()) {
+    const file = join(audioDir, `line-${i}.wav`);
+    execFileSync(process.env.PIPER, ['-m', process.env.PIPER_VOICE, '-f', file], { input: `${spoken}\n` });
+    const seconds = Number(
+      execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', file]),
+    );
+    speech.set(captionText, { file, ms: Math.round(seconds * 1000) });
+  }
+  console.log(`Narration: ${speech.size} lines generated`);
+}
 
 const browser = await chromium.launch({ executablePath, headless: true });
 const context = await browser.newContext({ viewport: SIZE, recordVideo: { dir: OUT, size: SIZE } });
@@ -82,9 +133,16 @@ await context.addInitScript(() => {
 });
 
 const page = await context.newPage();
+const videoStart = Date.now(); // the recording starts with the page
 const pause = (ms) => page.waitForTimeout(ms);
 
+const cues = []; // { file, atMs }: when each spoken line starts in the video
+let speakingUntil = 0;
+
 async function caption(text, hold = 0) {
+  // Let the previous line finish before the next caption (and line) starts.
+  const wait = speakingUntil - Date.now();
+  if (wait > 0) await pause(wait + 300);
   await page.evaluate((t) => {
     sessionStorage.setItem('demo-caption', t);
     const el = document.getElementById('demo-caption');
@@ -93,6 +151,11 @@ async function caption(text, hold = 0) {
       el.style.display = t ? 'block' : 'none';
     }
   }, text);
+  const line = speech.get(text);
+  if (line) {
+    cues.push({ file: line.file, atMs: Date.now() - videoStart });
+    speakingUntil = Date.now() + line.ms;
+  }
   if (hold) await pause(hold);
 }
 
@@ -244,6 +307,9 @@ await page.waitForLoadState('networkidle');
 await caption('The group is ready for its first expense', 3000);
 await caption('Hisaab: built with the MERN stack (MongoDB, Express, React, Node.js)', 3000);
 
+// Let the last line finish, with a moment of quiet at the end.
+await pause(Math.max(speakingUntil - Date.now(), 0) + 1200);
+
 // Save the video.
 const video = page.video();
 await context.close();
@@ -255,7 +321,23 @@ console.log(`Video: ${webm}`);
 
 try {
   const mp4 = `${OUT}hisaab-demo.mp4`;
-  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', webm, '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '26', '-preset', 'slow', '-movflags', '+faststart', mp4]);
+  const video = ['-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '26', '-preset', 'slow', '-movflags', '+faststart'];
+  if (cues.length) {
+    // Each line is delayed to the moment its caption appeared, then all are mixed.
+    const inputs = cues.flatMap((c) => ['-i', c.file]);
+    const delayed = cues.map((c, i) => `[${i + 1}:a]adelay=${c.atMs}:all=1[a${i}]`);
+    const mix = `${cues.map((_, i) => `[a${i}]`).join('')}amix=inputs=${cues.length}:normalize=0:duration=longest,volume=0.8[voice]`;
+    const graph = join(audioDir, 'mix.txt');
+    writeFileSync(graph, [...delayed, mix].join(';'));
+    execFileSync('ffmpeg', [
+      '-y', '-loglevel', 'error', '-i', webm, ...inputs,
+      '-filter_complex_script', graph, '-map', '0:v', '-map', '[voice]',
+      ...video, '-c:a', 'aac', '-b:a', '96k', mp4,
+    ]);
+    rmSync(audioDir, { recursive: true, force: true });
+  } else {
+    execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', webm, ...video, mp4]);
+  }
   rmSync(webm); // the MP4 is a fraction of the size and plays everywhere
   console.log(`Video: ${mp4}`);
 } catch {

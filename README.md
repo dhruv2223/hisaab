@@ -6,7 +6,7 @@ It solves a familiar problem: after a month of rent, groceries and bills, nobody
 
 ![Dashboard](docs/screenshots/dashboard.png)
 
-**▶ [Watch the 1½-minute demo video](docs/demo/hisaab-demo.mp4)**: logging in, the dashboard, a group's balances, adding a percentage expense (and a mistake being caught), an equal split, settling up, and creating a group.
+**▶ [Watch the 2-minute narrated demo video](docs/demo/hisaab-demo.mp4)**: logging in, the dashboard, a group's balances, adding a percentage expense (and a mistake being caught), an equal split, settling up, and creating a group.
 
 ## Contents
 
@@ -59,7 +59,7 @@ It solves a familiar problem: after a month of rent, groceries and bills, nobody
 
 ## Screenshots and demo video
 
-[`docs/demo/hisaab-demo.mp4`](docs/demo/hisaab-demo.mp4) is a 94-second walkthrough of the main workflows, recorded from the seed data. `npm run demo-video` records it again.
+[`docs/demo/hisaab-demo.mp4`](docs/demo/hisaab-demo.mp4) is a 2-minute narrated walkthrough of the main workflows, recorded from the seed data. `npm run demo-video` records it again; the voice-over needs [Piper](https://github.com/OHF-Voice/piper1-gpl), a local text-to-speech engine (set `PIPER` and `PIPER_VOICE`, see `e2e/demo-video.mjs`), and without it the video is silent.
 
 | Group: expenses, balances, settle-up, members | Adding an expense (a split that doesn't add up is caught) |
 |---|---|
@@ -184,7 +184,7 @@ The server checks this configuration at startup and exits with a list of problem
 | `npm run lint` | ESLint on server and client |
 | `npm run seed` | Resets the development database to the demo data |
 | `npm run screenshots` | Regenerates `docs/screenshots` from the demo data |
-| `npm run demo-video` | Records the demo video to `docs/demo/` (needs Chrome; ffmpeg for MP4) |
+| `npm run demo-video` | Records the demo video to `docs/demo/` (needs Chrome; ffmpeg for MP4; Piper for the voice-over) |
 | `npm run build --prefix client` | Production build of the client |
 
 ## API
