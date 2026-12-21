@@ -232,9 +232,9 @@ How the tests were checked:
 
 ## AI development experience: Code0
 
-I used **[Code0 (CodeZero AI IDE)](https://marketplace.visualstudio.com/items?itemName=frigga.code0)** in VS Code to build the foundation of the app: the server skeleton, data models, authentication, the money logic and the React sign-in flow. These were five tasks, each a separate pull request (#1–#5), and each commit is co-authored by `Code-Zero`. For every task I wrote a detailed brief and ran Code0 in **Planned** mode, with **Claude Code** chosen as Code0's AI provider. In Planned mode Code0 writes a plan with phases, tasks and the exact commands it may run, and changes nothing until the plan is approved. It then commits each task as it finishes. The `.code0/tasks/` notes link each task's commits back to its plan.
+I used **[Code0 (CodeZero AI IDE)](https://marketplace.visualstudio.com/items?itemName=frigga.code0)** in VS Code to build the foundation of the app: the server skeleton, data models, authentication, the money logic and the React sign-in flow. These were five tasks, each a separate pull request (#1–#5), and each commit is co-authored by `Code-Zero`. For every task I wrote a detailed brief and ran Code0 in **Planned** mode. In Planned mode Code0 writes a plan with phases, tasks and the exact commands it may run, and changes nothing until the plan is approved. It then commits each task as it finishes. The `.code0/tasks/` notes link each task's commits back to its plan.
 
-I checked each task's work outside Code0 before merging it. Planning the briefs, that checking, and building the remaining features (groups, expenses, balances, dashboard, the end-to-end test and this README) were done with **Claude Code** in a terminal. Every check below was actually run, and the results quoted are the ones it produced.
+I checked each task's work outside Code0 before merging it. Every check below was actually run, and the results quoted are the ones it produced.
 
 ### 1. Server foundation: understanding requirements and API creation (PR #1)
 
